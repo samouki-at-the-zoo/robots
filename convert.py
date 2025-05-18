@@ -1,5 +1,7 @@
 import json
 
+from date_convert import convert_datetime_to_iso
+
 
 def parse_documents(input_file, output_file):
     with open(input_file, "r", encoding="utf-8") as f:
@@ -10,26 +12,37 @@ def parse_documents(input_file, output_file):
 
     results = []
 
-    for doc in documents:
-
+    for idx, doc in enumerate(documents):
         try:
             header_part = doc.split("<<Body>>")[0].strip()
             body_part = doc.split("<<Body>>")[1].split("<<Classification>>")[0].strip()
-            classification_part = (
-                doc.split("<<Classification>>")[1]
-                .split("<<End of Document>>")[0]
-                .strip()
+
+            header_lines = header_part.split("\n")
+
+            datetime = header_lines[0].replace("Date and Time:", "").strip()
+
+            headline = ""
+            newspaper = ""
+
+            for i, line in enumerate(header_lines):
+                if "Client/Matter:" in line and i + 1 < len(header_lines):
+                    headline = header_lines[i + 1].strip()
+                    if i + 2 < len(header_lines):
+                        newspaper = header_lines[i + 2].strip()
+                    break
+
+            results.append(
+                {
+                    "Datetime": convert_datetime_to_iso(datetime),
+                    "Headline": headline,
+                    "Newspaper": newspaper,
+                    "Content": body_part,
+                }
             )
 
-            document = {
-                "headers": header_part,
-                "body": body_part,
-                "classification": classification_part,
-            }
-
-            results.append(document)
-        except IndexError:
-            print(f"Skipping malformed document: {doc[:100]}...")
+        except Exception as e:
+            headline = len(doc.split("\n"))
+            print(f"Error processing document: {e} {idx}")
 
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
@@ -38,4 +51,4 @@ def parse_documents(input_file, output_file):
 
 
 if __name__ == "__main__":
-    parse_documents("SanDiego4.txt", "san_diego.json")
+    parse_documents("SanDiego4.txt", "san_diego_2.json")
