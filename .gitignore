@@ -9,3 +9,10 @@ wheels/
 # Virtual environments
 .venv
 .DS_Store
+
+# Scraped data & outputs
+*.json
+*.csv
+*.txt
+out/
+data/

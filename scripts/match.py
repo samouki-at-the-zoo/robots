@@ -1,12 +1,11 @@
-import os
 import json
-from datetime import datetime
-
+import os
+import pprint as pp
 import re
 import unicodedata
+from datetime import datetime
 
-import pprint as pp
-
+import pandas as pd
 
 DATA_FILE = "article_content.json"
 OUTPUT_DIR = "./out"
@@ -24,10 +23,10 @@ def slugify(text):
 
 to_year = lambda x: datetime.strptime(x[:19], "%Y-%m-%dT%H:%M:%S").year
 
-to_labels = lambda x: {f"Label_{i+1}": 1 if i in x else 0 for i in range(10)}
+to_labels = lambda x: {f"Label_{i + 1}": 1 if i in x else 0 for i in range(10)}
 
 
-if __name__ == "__main__":
+def process_classifications():
     with open(DATA_FILE, "r") as f:
         all_articles = json.load(f)
 
@@ -42,13 +41,12 @@ if __name__ == "__main__":
     all_classifications = []
     for file in sorted(os.listdir(OUTPUT_DIR)):
         if file.startswith("batch_"):
-            print(f"processing file: {file}")
             with open(f"{OUTPUT_DIR}/{file}", "r") as tmp:
                 batch_classifications = json.load(tmp)
                 if type(batch_classifications) == type([]):
                     all_classifications.extend(batch_classifications)
 
-    processed = [
+    processed_data = [
         {
             "ID": f"{slugify(NEWSPAPER)}_{a['ID']}",
             "Newspaper": NEWSPAPER,
@@ -58,3 +56,5 @@ if __name__ == "__main__":
         }
         for a in all_classifications
     ]
+
+    pd.DataFrame(processed_data).to_csv("output.csv", index=False)
